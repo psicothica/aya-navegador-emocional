@@ -72,7 +72,7 @@ ${cp.awayMovement ? `- Afastamento: ${cp.awayMovement.overt} (Custo: ${cp.awayMo
 
 ---
 Aviso Ético: Este é um material informativo e de apoio. Ele não substitui avaliação, diagnóstico ou acompanhamento profissional, e não oferece promessa de cura ou de resultado. Seus dados ficam salvos exclusivamente no aparelho do usuário.
-Em caso de risco ou crise: CVV 188 (24h) | SAMU 192.
+Em caso de risco ou crise: CVV 188 (24h) | SAMU 192. Sem perigo imediato: Protocolo de Crise, https://psicothica.github.io/protocolo-sos/
 `;
   };
 

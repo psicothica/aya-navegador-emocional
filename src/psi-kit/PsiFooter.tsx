@@ -80,7 +80,12 @@ export function PsiFooter({
           <a href="tel:192" target="_blank" rel="noopener noreferrer">
             SAMU 192
           </a>{" "}
-          · ou a emergência mais próxima.
+          · ou a emergência mais próxima. Se não houver perigo imediato, você também pode abrir o{" "}
+          <a href="https://psicothica.github.io/protocolo-sos/" target="_blank" rel="noopener noreferrer">
+            Protocolo de Crise
+            <span className="psi-sr-only"> (abre em nova aba)</span>
+          </a>
+          .
         </p>
         <p className="psi-footer__versao">
           Versão {version} · revisado em {revisedAt}
