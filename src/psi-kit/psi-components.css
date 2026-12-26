@@ -189,3 +189,21 @@ html.psi-embedded .psi-header .psi-seal, .psi-header--compact .psi-seal {
 @media (prefers-reduced-motion: reduce) {
   .psi-btn { transition: none; }
 }
+
+/* ── Rodapé padrão AyALab (extensão local, dez/2026): cartão de créditos ── */
+.psi-footer__creditos {
+  margin: 0 0 var(--psi-space-4); padding: var(--psi-space-4);
+  border-radius: var(--psi-radius-md);
+  background: var(--psi-glass-bg); border: 1px solid var(--psi-glass-border);
+  display: grid; gap: var(--psi-space-3);
+}
+.psi-footer__pessoa { display: grid; gap: 2px; color: var(--psi-text); }
+.psi-footer__pessoa strong { font-weight: 700; }
+.psi-footer__papel { font-family: var(--psi-font-mono); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--psi-text-muted); }
+.psi-footer__contatos { display: flex; flex-wrap: wrap; gap: var(--psi-space-2); margin-top: 4px; }
+.psi-footer__contatos a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--psi-space-3);
+  border: 1px solid var(--psi-glass-border); border-radius: var(--psi-radius-pill);
+  text-decoration: none;
+}
+.psi-footer__aviso-contato { margin: 0 !important; font-size: 0.75rem; color: var(--psi-text-muted); }
