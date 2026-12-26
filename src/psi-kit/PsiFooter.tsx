@@ -72,20 +72,12 @@ export function PsiFooter({
           um arquivo, ele levará o que você escreveu: guarde-o com cuidado.
         </p>
         <p className="psi-footer__crise">
-          Em sofrimento intenso ou risco?{" "}
-          <a href="tel:188" target="_blank" rel="noopener noreferrer">
-            CVV 188
-          </a>{" "}
-          (gratuito, 24h) ·{" "}
-          <a href="tel:192" target="_blank" rel="noopener noreferrer">
-            SAMU 192
-          </a>{" "}
-          · ou a emergência mais próxima. Se não houver perigo imediato, você também pode abrir o{" "}
+          Em crise?{" "}
           <a href="https://psicothica.github.io/protocolo-sos/" target="_blank" rel="noopener noreferrer">
-            Protocolo de Crise
+            Abrir Protocolo de Crise
             <span className="psi-sr-only"> (abre em nova aba)</span>
           </a>
-          .
+          . Em perigo imediato, procure UPA ou pronto-socorro.
         </p>
         <p className="psi-footer__versao">
           Versão {version} · revisado em {revisedAt}
