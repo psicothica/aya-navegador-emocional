@@ -135,6 +135,19 @@ export const AboutMaterialModal: React.FC<AboutMaterialModalProps> = ({ isOpen, 
               <ExternalLink className="w-3.5 h-3.5 text-red-300" />
             </a>
           </div>
+          <a
+            href="https://psicothica.github.io/protocolo-sos/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between p-3 rounded-lg bg-black/40 hover:bg-black/60 border border-red-400/40 text-white font-tech transition-all"
+          >
+            <div>
+              <div className="font-bold text-sm text-white">Protocolo de Crise</div>
+              <div className="text-[11px] text-red-200">Sem perigo imediato? Abra o protocolo</div>
+            </div>
+            <ExternalLink className="w-3.5 h-3.5 text-red-300" />
+            <span className="sr-only">(abre em nova aba)</span>
+          </a>
           <div className="text-[11px] text-red-200/90 pt-1">
             Ou dirija-se à emergência (UPA / Pronto-Socorro / Hospital) mais próxima de sua localidade.
           </div>
