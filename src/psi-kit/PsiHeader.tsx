@@ -41,24 +41,20 @@ export function PsiHeader({ appName, assetsBase = "./psi-kit/", embedded, classN
   }, [compact]);
 
   const base = assetsBase.endsWith("/") ? assetsBase : assetsBase + "/";
-  // Completa fora do iframe (44px); círculo oficial no modo embutido (28px).
-  const [name1x, name2x, size] = compact ? ["logo-32", "logo-64", 28] : ["logo-128", "logo-256", 44];
+  const size = compact ? 28 : 44;
   return (
     <header className={`psi-header${compact ? " psi-header--compact" : ""} ${className}`.trim()} role="banner">
       <div className="psi-header__inner">
         <picture className={`psi-header__logo psi-header__logo--${compact ? "crop" : "full"}`}>
-          <source type="image/webp" srcSet={`${base}logo/${name1x}.webp 1x, ${base}logo/${name2x}.webp 2x`} />
           <img
-            src={`${base}logo/${name1x}.png`}
-            srcSet={`${base}logo/${name1x}.png 1x, ${base}logo/${name2x}.png 2x`}
+            src={`${base}logo/psicothica-2027.webp`}
             width={size}
             height={size}
-            alt=""
+            alt="Psicothica"
             decoding="async"
           />
         </picture>
         <p className="psi-header__app">{appName}</p>
-        <span className="psi-seal">Psicothica</span>
       </div>
     </header>
   );
