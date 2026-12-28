@@ -1,118 +1,20 @@
 @import "tailwindcss";
 
-@layer base {
-  body {
-    font-family: var(--psi-font-text);
-    background-color: #0f142a;
-    color: #e1eefc;
-  }
-}
-
-/* Custom font utilities for Psicothica hierarchy */
-.font-display {
-  font-family: var(--psi-font-display);
-  font-weight: 900;
-  letter-spacing: 0;
-}
-
-.font-personality {
-  font-family: var(--psi-font-accent);
-  letter-spacing: 0.01em;
-}
-
-.font-analog {
-  font-family: var(--psi-font-hand);
-  letter-spacing: 0.05em;
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.font-signature {
-  font-family: var(--psi-font-signature);
-  font-size: 1.3em;
-  line-height: 1.1;
-}
-
-.font-tech {
-  font-family: var(--psi-font-mono);
-}
-
-/* Glassmorphism surfaces */
-.glass-panel {
-  background: rgba(15, 20, 42, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(130, 229, 255, 0.14);
-}
-
-.glass-panel-accent {
-  background: linear-gradient(135deg, rgba(66, 39, 116, 0.35) 0%, rgba(15, 20, 42, 0.8) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(206, 87, 223, 0.25);
-}
-
-/* Analog paper tape / washi tape accent */
-.washi-tape {
-  position: relative;
-  background: rgba(225, 238, 252, 0.95);
-  color: #0f142a;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
-  transform: rotate(-1.5deg);
-}
-
-.washi-tape-magenta {
-  background: #b104dc;
-  color: #ffffff;
-  box-shadow: 0 0 12px rgba(206, 87, 223, 0.35);
-  transform: rotate(1deg);
-}
-
-/* Grid overlay background to evoke the analog/digital tension */
-.bg-grid-cyber {
-  background-image: 
-    linear-gradient(to right, rgba(130, 229, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(130, 229, 255, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* Glowing neon accents */
-.glow-cyan {
-  text-shadow: 0 0 12px rgba(2, 187, 255, 0.6);
-}
-
-.glow-magenta {
-  text-shadow: 0 0 12px rgba(206, 87, 223, 0.6);
-}
-
-/* Custom scrollbar matching dark/neon palette */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-::-webkit-scrollbar-track {
-  background: #0f142a;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(206, 87, 223, 0.35);
-  border-radius: 9999px;
-  border: 1px solid rgba(2, 187, 255, 0.2);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(206, 87, 223, 0.65);
-}
-
+@import "./atlas.css";
 /* Slow soothing breathing pulse (matching gentle respiratory cycle ~7s) */
 @keyframes breathingSlow {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
-    box-shadow: 0 0 15px rgba(2, 187, 255, 0.25);
-    border-color: rgba(2, 187, 255, 0.4);
+    box-shadow: 0 0 15px rgba(228, 201, 167, 0.25);
+    border-color: rgba(228, 201, 167, 0.4);
   }
   50% {
     transform: scale(1.025);
-    box-shadow: 0 0 25px rgba(130, 229, 255, 0.5), 0 0 35px rgba(206, 87, 223, 0.25);
-    border-color: rgba(130, 229, 255, 0.75);
+    box-shadow:
+      0 0 25px rgba(212, 223, 230, 0.5),
+      0 0 35px rgba(228, 201, 167, 0.25);
+    border-color: rgba(212, 223, 230, 0.75);
   }
 }
 
@@ -123,7 +25,9 @@
 
 /* Movimento reduzido: sem animações nem transições próprias do app (respiração, pulsos, hovers). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0s !important;
@@ -131,5 +35,265 @@
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
-  .animate-pulse-slow { animation: none !important; transform: none !important; }
+  .animate-pulse-slow {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+body {
+  background: #171719;
+  color: #f4ebe1;
+  font:
+    16px/1.5 "Aya Space",
+    sans-serif;
+  --accent: #d4dfe6;
+  --muted: #bdc8d0;
+  --warm: #e4c9a7;
+  --ink: #18191d;
+  --panel: #22252a;
+  --edge: #6f7475;
+  --art: 0%;
+}
+.atlas .psi-header,
+.atlas .psi-footer {
+  background: #1b1b1e;
+  color: var(--muted);
+  border-color: #514b46;
+}
+.atlas .psi-header__app,
+.atlas .psi-seal {
+  font-family: inherit;
+  color: var(--warm);
+}
+.header,
+.routes {
+  max-width: 1440px;
+  margin-inline: auto;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: #171719;
+}
+.signature {
+  text-align: left;
+}
+.routes {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 8px;
+  gap: 4px;
+}
+.routes button {
+  padding: 8px 14px;
+  border-radius: 22px;
+  color: var(--accent);
+}
+.routes button:hover,
+.utility:hover {
+  background: #353239;
+}
+.routes [aria-current],
+.routes [aria-current]:hover {
+  background: var(--warm);
+  color: var(--ink);
+  font-weight: bold;
+}
+.atlas :is(button, a, input:not([type="checkbox"]), select) {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+.atlas :is(input[type="text"], textarea) {
+  cursor: text;
+}
+:focus-visible {
+  outline: 3px solid #ffdaa6 !important;
+  outline-offset: 2px;
+}
+html {
+  scroll-padding-top: 155px;
+}
+.quiet *,
+.quiet *::before,
+.quiet *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.atlas .font-display,
+.atlas .font-tech {
+  font-family: "Aya Space", sans-serif;
+  letter-spacing: 0.01em;
+}
+.atlas .font-analog,
+.atlas .font-personality,
+.atlas .font-signature {
+  font:
+    bold italic 1.25rem/1.2 "Aya Accent",
+    serif;
+  text-transform: none;
+}
+.glass-panel,
+.glass-panel-accent,
+.atlas [class*="bg-[#130169"],
+.atlas [class*="bg-[#422774"] {
+  background: #26272d;
+  border: 1px solid #676261;
+}
+.atlas [class*="bg-[#0f142a"] {
+  background-color: #191a1f;
+}
+.atlas [class*="bg-gradient"],
+.atlas [class*="bg-[#b104dc"] {
+  background: linear-gradient(120deg, #48414a, #303840);
+  color: #fff;
+}
+.atlas [class*="text-[#82e5ff"],
+.atlas [class*="text-[#02bbff"],
+.atlas [class*="text-slate-"],
+.atlas [class*="text-[#b4c0d9"] {
+  color: #d4dfe6;
+}
+.atlas [class*="text-[#ce57df"],
+.atlas [class*="text-[#ec9eff"],
+.atlas [class*="text-[#b104dc"] {
+  color: #f4d3ac;
+}
+.atlas [class*="border-[#82e5ff"],
+.atlas [class*="border-[#02bbff"] {
+  border-color: #767d85;
+}
+.atlas [class*="border-[#ce57df"],
+.atlas [class*="border-[#b104dc"] {
+  border-color: #bd9977;
+}
+.atlas [class*="shadow-["] {
+  box-shadow: none;
+}
+.washi-tape,
+.washi-tape-magenta {
+  background: #efdcc4;
+  color: #19191b;
+}
+.atlas :is(input, select, textarea) {
+  accent-color: #e4c9a7;
+  border-color: #928579;
+}
+.atlas ::placeholder {
+  color: #c5bfc3;
+  opacity: 1;
+}
+#workspace button:hover {
+  outline: 1px solid var(--warm);
+}
+#workspace,
+.atlas [role="dialog"] {
+  overflow-wrap: anywhere;
+}
+#workspace :is(.flex, .grid) > * {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .header {
+    padding: 8px 12px;
+    gap: 4px;
+    justify-content: center;
+  }
+  .header .utilities {
+    justify-content: center;
+    gap: 4px;
+  }
+  .header .utility,
+  .header .help,
+  .routes button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .scene-note {
+    display: none;
+  }
+  .atlas:has(.routes) .signature {
+    display: none;
+  }
+}
+@media (max-height: 550px) {
+  .header {
+    position: static;
+  }
+}
+body.psi-theme {
+  background: #171719;
+  color: #f4ebe1;
+  font-family: "Aya Space", sans-serif;
+  --psi-font-display: "Aya Space", sans-serif;
+  --psi-font-text: "Aya Space", sans-serif;
+}
+.atlas .psi-seal,
+.atlas .psi-header__app {
+  text-shadow: none;
+  box-shadow: none;
+  background: none;
+  border-color: #907d69;
+}
+.atlas .psi-footer a {
+  color: var(--warm);
+}
+.atlas [class~="bg-[#02bbff]"] {
+  background: var(--warm);
+  color: #18191d;
+}
+.atlas [class*="bg-[#02bbff]/"] {
+  background: #454148;
+}
+#workspace .overflow-x-auto {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+#workspace .overflow-x-auto button {
+  min-width: max-content;
+}
+.atlas:has(.routes):not(.quiet) {
+  background:
+    linear-gradient(#171719dd, #171719 660px),
+    var(--art-image) left top / 200% auto no-repeat;
+}
+.atlas .routes {
+  background: #19191cef;
+}
+.atlas .header .signature {
+  min-height: 44px;
+}
+.atlas .scene-ports button {
+  overflow-wrap: anywhere;
+}
+.atlas :is(.glass-panel, .glass-panel-accent) {
+  background-color: #24252a;
+}
+.atlas button:focus-visible {
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px #18191d;
+}
+.atlas
+  :is(.primary, [aria-current="page"], [class~="bg-[#02bbff]"]):focus-visible {
+  outline-color: #292321 !important;
+}
+.atlas .track span {
+  color: var(--warm);
+  font-size: 20px;
+}
+@media (max-width: 720px) {
+  .stage h1 {
+    font-size: clamp(34px, 10vw, 48px);
+  }
+  .header .signature {
+    min-height: 36px;
+  }
+  #workspace .overflow-x-auto button {
+    min-width: 0;
+    white-space: normal;
+  }
 }

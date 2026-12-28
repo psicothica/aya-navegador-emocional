@@ -18,7 +18,8 @@ import { Sparkles, Terminal, Flame, Zap, ShieldAlert, Heart } from 'lucide-react
 const KIT_ASSETS = `${import.meta.env.BASE_URL}psi-kit/`;
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<string>('navegador');
+  const [currentTab, setCurrentTab] = useState<string>('atlas');
+  const [quiet, setQuiet] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
 
@@ -92,19 +93,21 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0f142a] text-[#e1eefc] bg-grid-cyber selection:bg-[#ce57df]/40 selection:text-[#82e5ff]">
+    <div className={`atlas min-h-screen flex flex-col ${quiet || currentTab === 'ferramentas' || isAboutModalOpen ? 'quiet' : ''}`}>
       {/* Cabeçalho Psicothica (kit): completo fora do iframe, compacto dentro */}
       <PsiHeader appName="Navegador Emocional" assetsBase={KIT_ASSETS} />
 
       {/* Navegação do app */}
       <Header
+        quiet={quiet}
+        toggleQuiet={() => setQuiet(!quiet)}
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
         onOpenReportModal={() => setIsReportModalOpen(true)}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
       />
 
-      {/* Cyber/Analog Friction Banner with the exact requested phrase */}
+      {currentTab !== 'atlas' && (
       <div className="bg-gradient-to-r from-[#0f142a] via-[#130169]/60 to-[#0f142a] border-b border-[#82e5ff]/15 py-3">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2">
@@ -126,8 +129,9 @@ export default function App() {
         </div>
       </div>
 
+      )}
       {/* Main Content Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main id="workspace" tabIndex={-1} hidden={currentTab === 'atlas'} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {currentTab === 'navegador' && (
           <EmotionNavigator onSendToChoicePoint={handleSendToChoicePoint} />
         )}
