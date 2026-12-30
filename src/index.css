@@ -297,3 +297,102 @@ body.psi-theme {
     white-space: normal;
   }
 }
+
+/* Respiração guiada: esfera movida a cada quadro (BreathingExercise.tsx).
+   Não usa transição de CSS, então segue fluida também no modo calmo. */
+.breath-wrap {
+  position: relative;
+  width: 256px;
+  height: 256px;
+  display: grid;
+  place-items: center;
+}
+.breath-stage {
+  position: absolute;
+  inset: 0;
+}
+.breath-halo {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(228, 201, 167, 0.3) 0%,
+    rgba(212, 223, 230, 0.1) 46%,
+    rgba(212, 223, 230, 0) 70%
+  );
+  will-change: transform, opacity;
+}
+.breath-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.breath-ring__track {
+  fill: none;
+  stroke: rgba(212, 223, 230, 0.14);
+  stroke-width: 1.5;
+}
+.breath-ring__progress {
+  fill: none;
+  stroke: #e4c9a7;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.breath-orb {
+  position: absolute;
+  inset: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(244, 235, 225, 0.16),
+    rgba(38, 39, 45, 0.94) 72%
+  );
+  border: 1px solid rgba(228, 201, 167, 0.5);
+  box-shadow:
+    inset 0 0 30px rgba(212, 223, 230, 0.1),
+    0 0 40px rgba(228, 201, 167, 0.12);
+  will-change: transform;
+}
+.breath-orb__tide {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  top: 0;
+  height: 130%;
+  border-radius: 46% 46% 0 0;
+  background: linear-gradient(
+    180deg,
+    rgba(212, 223, 230, 0.24),
+    rgba(228, 201, 167, 0.12) 38%,
+    rgba(228, 201, 167, 0.04)
+  );
+  will-change: transform;
+}
+.breath-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 168px;
+  color: #f4ebe1;
+}
+.breath-fade {
+  animation: breathFade 0.9s ease both;
+}
+@keyframes breathFade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

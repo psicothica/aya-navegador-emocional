@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, RotateCcw, Volume2, ShieldCheck, Heart, X } from 'lucide-react';
 
 interface BreathingProps {
@@ -7,103 +7,180 @@ interface BreathingProps {
   defaultMode?: 'sigh' | 'box';
 }
 
-export const BreathingExercise: React.FC<BreathingProps> = ({ defaultMode = 'sigh', onComplete, onClose }) => {
+type Mode = 'sigh' | 'box';
+type Phase = 'inhale1' | 'inhale2' | 'exhale' | 'hold' | 'ready';
+
+// Cada ciclo é uma sequência de trechos. "from" e "to" vão de 0 (pulmão vazio) a 1 (cheio).
+// O movimento da esfera é calculado a cada quadro, com curva suave (sem pulos entre segundos).
+interface Segment {
+  phase: Exclude<Phase, 'ready'>;
+  dur: number; // segundos
+  from: number;
+  to: number;
+  tone?: [number, number]; // frequência (Hz), duração (ms)
+}
+
+const SEQUENCES: Record<Mode, Segment[]> = {
+  // Suspiro fisiológico: 3 s inspirando, 1 s completando, 5 s soltando o ar.
+  sigh: [
+    { phase: 'inhale1', dur: 3, from: 0, to: 0.74, tone: [240, 600] },
+    { phase: 'inhale2', dur: 1, from: 0.74, to: 1, tone: [280, 400] },
+    { phase: 'exhale', dur: 5, from: 1, to: 0, tone: [180, 800] }
+  ],
+  // Quatro tempos: 4 s inspirando, 4 s segurando, 4 s soltando, 4 s segurando.
+  box: [
+    { phase: 'inhale1', dur: 4, from: 0, to: 1, tone: [260, 500] },
+    { phase: 'hold', dur: 4, from: 1, to: 1 },
+    { phase: 'exhale', dur: 4, from: 1, to: 0, tone: [190, 700] },
+    { phase: 'hold', dur: 4, from: 0, to: 0 }
+  ]
+};
+
+const IDLE_LEVEL = 0.32;
+const RING_R = 124;
+const RING_LEN = 2 * Math.PI * RING_R;
+
+// Curva cosseno: começa e termina devagar, como o ar entrando e saindo.
+const ease = (t: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const BreathingExercise: React.FC<BreathingProps> = ({ defaultMode = 'sigh', onClose }) => {
   const [isActive, setIsActive] = useState(false);
-  const [mode, setMode] = useState<'sigh' | 'box'>(defaultMode);
-  const [phase, setPhase] = useState<'inhale1' | 'inhale2' | 'exhale' | 'hold' | 'ready'>('ready');
-  const [timerSec, setTimerSec] = useState(0);
+  const [mode, setMode] = useState<Mode>(defaultMode);
+  const [phase, setPhase] = useState<Phase>('ready');
+  const [segmentKey, setSegmentKey] = useState(0);
   const [cyclesCompleted, setCyclesCompleted] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
 
+  const orbRef = useRef<HTMLDivElement>(null);
+  const haloRef = useRef<HTMLDivElement>(null);
+  const tideRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<SVGCircleElement>(null);
+
+  const activeRef = useRef(false);
+  const modeRef = useRef<Mode>(defaultMode);
+  const soundRef = useRef(false);
+  const elapsedRef = useRef(0);
+  const segRef = useRef(-1);
+  const levelRef = useRef(IDLE_LEVEL);
+  const progressRef = useRef(0);
+
+  useEffect(() => { activeRef.current = isActive; }, [isActive]);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { soundRef.current = soundEnabled; }, [soundEnabled]);
+
   const playTone = (frequency: number, durationMs: number) => {
-    if (!soundEnabled) return;
+    if (!soundRef.current) return;
     try {
       const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.02, audioCtx.currentTime + 0.08);
       gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + durationMs / 1000);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
       osc.stop(audioCtx.currentTime + durationMs / 1000);
+      osc.onended = () => { audioCtx.close().catch(() => undefined); };
     } catch {
       // Audio context restricted
     }
   };
 
+  // Um único laço de animação por quadro. Ele não depende de transições de CSS,
+  // então continua fluido mesmo no modo calmo, que desliga as transições da página.
+  // Com "reduzir movimento" ligado no aparelho, a esfera fica parada e só o texto muda.
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
+    let raf = 0;
+    let last: number | null = null;
 
-    if (isActive) {
-      if (mode === 'sigh') {
-        // Suspiro Fisiológico calmo:
-        // 0-3s: Inalação lenta pelo nariz
-        // 3-4s: Inalação curta adicional
-        // 4-9s: Expiração longa e serena pela boca
-        interval = setInterval(() => {
-          setTimerSec((prev) => {
-            const next = (prev + 1) % 9;
-            if (next === 0) {
-              setPhase('inhale1');
-              playTone(240, 600);
-            } else if (next === 3) {
-              setPhase('inhale2');
-              playTone(280, 400);
-            } else if (next === 4) {
-              setPhase('exhale');
-              playTone(180, 800);
-              setCyclesCompleted((c) => c + 1);
-            }
-            return next;
-          });
-        }, 1000);
-      } else {
-        // 4 Tempos calmo
-        interval = setInterval(() => {
-          setTimerSec((prev) => {
-            const next = (prev + 1) % 16;
-            if (next === 0) {
-              setPhase('inhale1');
-              playTone(260, 500);
-            } else if (next === 4) {
-              setPhase('hold');
-            } else if (next === 8) {
-              setPhase('exhale');
-              playTone(190, 700);
-              setCyclesCompleted((c) => c + 1);
-            } else if (next === 12) {
-              setPhase('hold');
-            }
-            return next;
-          });
-        }, 1000);
+    const apply = (level: number, progress: number, showRing: boolean) => {
+      const orbScale = 0.8 + 0.3 * level;
+      const haloScale = 0.86 + 0.36 * level;
+      if (orbRef.current) orbRef.current.style.transform = `scale(${orbScale.toFixed(4)})`;
+      if (haloRef.current) {
+        haloRef.current.style.transform = `scale(${haloScale.toFixed(4)})`;
+        haloRef.current.style.opacity = (0.22 + 0.5 * level).toFixed(3);
       }
-    } else {
-      setPhase('ready');
-      setTimerSec(0);
-    }
+      if (tideRef.current) tideRef.current.style.transform = `translateY(${((1 - level) * 62 + 14).toFixed(2)}%)`;
+      if (ringRef.current) {
+        ringRef.current.style.strokeDashoffset = (RING_LEN * (1 - progress)).toFixed(2);
+        ringRef.current.style.opacity = showRing ? '1' : '0';
+      }
+    };
 
-    return () => clearInterval(interval);
-  }, [isActive, mode, soundEnabled]);
+    const tick = (ts: number) => {
+      const dt = last === null ? 0 : Math.min(ts - last, 100);
+      last = ts;
+      const reduce = prefersReducedMotion();
+      const seq = SEQUENCES[modeRef.current];
+      let target = IDLE_LEVEL;
+      let progress = 0;
+
+      if (activeRef.current) {
+        elapsedRef.current += dt;
+        const total = seq.reduce((acc, s) => acc + s.dur, 0) * 1000;
+        const t = elapsedRef.current % total;
+        let acc = 0;
+        let idx = 0;
+        for (let k = 0; k < seq.length; k++) {
+          if (t < acc + seq[k].dur * 1000) { idx = k; break; }
+          acc += seq[k].dur * 1000;
+        }
+        const seg = seq[idx];
+        const local = (t - acc) / (seg.dur * 1000);
+        target = seg.from + (seg.to - seg.from) * ease(local);
+        progress = local;
+
+        if (idx !== segRef.current) {
+          segRef.current = idx;
+          setPhase(seg.phase);
+          setSegmentKey((k) => k + 1);
+          if (seg.tone) playTone(seg.tone[0], seg.tone[1]);
+          if (seg.phase === 'exhale') setCyclesCompleted((c) => c + 1);
+        }
+        levelRef.current = target; // acompanha a curva sem atraso
+      } else {
+        // Parado: volta devagar ao repouso, sem salto.
+        const k = 1 - Math.exp(-dt / 700);
+        levelRef.current += (target - levelRef.current) * k;
+      }
+      progressRef.current = progress;
+
+      if (reduce) apply(0.5, 1, activeRef.current);
+      else apply(levelRef.current, progressRef.current, activeRef.current);
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const handleToggle = () => {
     if (!isActive) {
+      elapsedRef.current = 0;
+      segRef.current = -1;
       setIsActive(true);
-      setPhase('inhale1');
-      playTone(240, 600);
     } else {
       setIsActive(false);
       setPhase('ready');
+      segRef.current = -1;
     }
   };
 
   const handleReset = () => {
     setIsActive(false);
     setPhase('ready');
-    setTimerSec(0);
+    elapsedRef.current = 0;
+    segRef.current = -1;
     setCyclesCompleted(0);
   };
 
@@ -111,67 +188,51 @@ export const BreathingExercise: React.FC<BreathingProps> = ({ defaultMode = 'sig
     if (!isActive) {
       return {
         instruction: 'Pronto para desacelerar o ritmo',
-        detail: 'Clique com calma no botão abaixo para iniciar a regulação lenta e suave.',
-        scale: 'scale-95',
-        bgColor: 'bg-[#130169]/40 text-[#82e5ff] border-[#02bbff]/20'
+        detail: 'Clique com calma no botão abaixo para iniciar a regulação lenta e suave.'
       };
     }
     if (mode === 'sigh') {
       if (phase === 'inhale1') {
         return {
           instruction: 'Inspire devagar pelo nariz...',
-          detail: 'Puxe o ar suavemente, sem pressa, enchendo o peito.',
-          scale: 'scale-110',
-          bgColor: 'bg-[#02bbff]/15 text-[#82e5ff] border-[#02bbff]/50 shadow-[0_0_30px_rgba(2,187,255,0.25)]'
+          detail: 'Puxe o ar suavemente, sem pressa, enchendo o peito.'
         };
       }
       if (phase === 'inhale2') {
         return {
           instruction: 'Mais uma puxadinha suave de ar...',
-          detail: 'Completando com calma o topo dos pulmões.',
-          scale: 'scale-118',
-          bgColor: 'bg-[#b104dc]/20 text-white border-[#ce57df]/60 shadow-[0_0_35px_rgba(206,87,223,0.3)]'
+          detail: 'Completando com calma o topo dos pulmões.'
         };
       }
       if (phase === 'exhale') {
         return {
           instruction: 'Solte o ar bem devagar pela boca...',
-          detail: 'Soprando suavemente, soltando todo o peso dos ombros.',
-          scale: 'scale-90',
-          bgColor: 'bg-[#130169]/60 text-[#82e5ff] border-[#82e5ff]/30 shadow-[0_0_20px_rgba(130,229,255,0.15)]'
+          detail: 'Soprando suavemente, soltando todo o peso dos ombros.'
         };
       }
     } else {
       if (phase === 'inhale1') {
         return {
           instruction: 'Inspire pelo nariz com calma...',
-          detail: 'Expandindo suavemente.',
-          scale: 'scale-112',
-          bgColor: 'bg-[#02bbff]/15 text-[#82e5ff] border-[#02bbff]/40'
+          detail: 'Expandindo suavemente.'
         };
       }
       if (phase === 'hold') {
         return {
           instruction: 'Mantenha o ar sem esforço...',
-          detail: 'Soltando a tensão da boca e testa.',
-          scale: 'scale-112',
-          bgColor: 'bg-[#b104dc]/20 text-white border-[#ce57df]/40'
+          detail: 'Soltando a tensão da boca e testa.'
         };
       }
       if (phase === 'exhale') {
         return {
           instruction: 'Solte devagar e suave...',
-          detail: 'Esvaziando todo o fôlego.',
-          scale: 'scale-90',
-          bgColor: 'bg-[#130169]/60 text-[#82e5ff] border-[#02bbff]/30'
+          detail: 'Esvaziando todo o fôlego.'
         };
       }
     }
     return {
       instruction: 'Respire naturalmente',
-      detail: 'Mantenha o foco calmo no fluxo do ar.',
-      scale: 'scale-100',
-      bgColor: 'bg-[#130169]/40 text-[#82e5ff] border-[#02bbff]/20'
+      detail: 'Mantenha o foco calmo no fluxo do ar.'
     };
   };
 
@@ -227,34 +288,41 @@ export const BreathingExercise: React.FC<BreathingProps> = ({ defaultMode = 'sig
         </div>
       </div>
 
-      {/* Visual Animation Circle Area with Ultra-Gentle Ease */}
+      {/* Esfera de respiração: o movimento é calculado a cada quadro, em curva suave */}
       <div className="flex flex-col items-center justify-center py-10 sm:py-12">
-        <div className="relative w-64 h-64 flex items-center justify-center">
-          {/* Outer glowing ring with slow breathing transition */}
-          <div
-            className={`absolute inset-0 rounded-full border border-[#02bbff]/30 transition-all duration-[3000ms] ease-in-out ${
-              isActive ? 'opacity-90 scale-110 shadow-[0_0_35px_rgba(2,187,255,0.25)]' : 'opacity-20 scale-95'
-            }`}
-          />
-          {/* Inner breathing orb with slow smooth transition */}
-          <div
-            className={`w-48 h-48 rounded-full flex flex-col items-center justify-center text-center p-5 transition-all duration-[3000ms] ease-in-out border ${
-              currentInfo.bgColor
-            } ${currentInfo.scale}`}
-          >
-            <Heart className={`w-8 h-8 mb-2 text-[#ec9eff] transition-all duration-1000 ${isActive ? 'opacity-100 scale-105' : 'opacity-60'}`} />
-            <span className="font-display text-xs sm:text-sm font-bold tracking-wide">
-              {currentInfo.instruction}
-            </span>
-            {isActive && (
-              <span className="text-xs font-tech mt-1 text-[#82e5ff] tabular-nums">
-                Ciclo #{cyclesCompleted + 1}
-              </span>
-            )}
+        <div className="breath-wrap">
+        <div className="breath-stage" aria-hidden="true">
+          <div ref={haloRef} className="breath-halo" />
+          <svg className="breath-ring" viewBox="0 0 256 256">
+            <circle cx="128" cy="128" r={RING_R} className="breath-ring__track" />
+            <circle
+              ref={ringRef}
+              cx="128"
+              cy="128"
+              r={RING_R}
+              className="breath-ring__progress"
+              style={{ strokeDasharray: RING_LEN, strokeDashoffset: RING_LEN }}
+            />
+          </svg>
+          <div ref={orbRef} className="breath-orb">
+            <div ref={tideRef} className="breath-orb__tide" />
           </div>
         </div>
 
-        <p className="text-xs text-[#b4c0d9] text-center max-w-md mt-4 leading-relaxed">
+        <div className="breath-label" role="status" aria-live="polite">
+          <Heart className={`w-7 h-7 mb-2 ${isActive ? 'opacity-100' : 'opacity-60'}`} style={{ color: '#f4d3ac' }} />
+          <span key={segmentKey} className="breath-fade font-display text-sm sm:text-base font-bold tracking-wide">
+            {currentInfo.instruction}
+          </span>
+          {isActive && (
+            <span className="text-xs font-tech mt-1 tabular-nums" style={{ color: '#d4dfe6' }}>
+              Ciclo #{cyclesCompleted + 1}
+            </span>
+          )}
+        </div>
+        </div>
+
+        <p key={`d-${segmentKey}`} className="breath-fade text-xs text-[#b4c0d9] text-center max-w-md mt-4 leading-relaxed">
           {currentInfo.detail}
         </p>
       </div>

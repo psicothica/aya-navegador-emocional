@@ -115,7 +115,7 @@ export const WordRepetitionTool: React.FC<WRTProps> = ({ initialWord = 'Fracasso
       <div className="my-4 p-3.5 bg-[#130169]/40 rounded-xl border border-[#02bbff]/20 text-xs text-[#b4c0d9] flex items-start gap-2.5">
         <Info className="w-4 h-4 text-[#02bbff] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="text-white font-tech uppercase">Como essa porcaria funciona:</strong> Quando você repete um insulto doloroso bem rápido em voz alta por 35 segundos, o cérebro satura a rede semântica. A palavra perde o verniz do drama e volta a ser o que de fato sempre foi: um barulho estranho na sua laringe.
+          <strong className="text-white font-tech uppercase">Como funciona:</strong> Quando a mente te chama de algo duro, a palavra chega pesada, como se dissesse uma verdade sobre quem você é. Repetir essa palavra em voz alta, bem rápido, por 35 segundos, costuma tirar um pouco desse peso. Aos poucos ela vai virando só um som saindo da sua garganta. A palavra pode continuar aparecendo, mas não precisa mais decidir por você.
         </p>
       </div>
 
